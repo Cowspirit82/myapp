@@ -1,0 +1,111 @@
+<!--
+- 목표 기능
+  - 자동재생 : 2초마다 다음 배너로 이동
+  - 반복 재생 : 마지막 슬라이드에서 첫 슬라이드로 이동하며 반복 재생
+  - 하단 중앙에 페이지네이션 UI 표시
+  - 하단 우측에 자동 재생 Start/Stop 버튼 추가
+-->
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자동재생 배너</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper/swiper-bundle.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/swiper/swiper-bundle.min.js"></script>
+    <style>
+        .mySwiper {
+            position: relative;
+            width: 800px;
+            height: 300px;
+        }
+
+        .mySwiper .swiper-slide img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 하단 중앙 페이지네이션 위치 조정 */
+        .mySwiper .swiper-pagination {
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: auto;
+        }
+
+        /* 하단 우측 Start/Stop 버튼 */
+        .autoplay-toggle-btn {
+            position: absolute;
+            right: 14px;
+            bottom: 10px;
+            z-index: 20;
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            background: rgba(0, 0, 0, 0.65);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="swiper mySwiper">
+        <div class="swiper-wrapper">
+            <div class="swiper-slide"><img src="./실습이미지/img4.jpg" alt="메인 1"></div>
+            <div class="swiper-slide"><img src="./실습이미지/img5.png" alt="메인 2"></div>
+            <div class="swiper-slide"><img src="./실습이미지/img6.png" alt="메인 3"></div>
+            <div class="swiper-slide"><img src="./실습이미지/img7.jpg" alt="메인 4"></div>
+            <div class="swiper-slide"><img src="./실습이미지/img8.jpg" alt="메인 5"></div>
+        </div>
+        <div class="swiper-button-next"></div>
+        <div class="swiper-button-prev"></div>
+        <div class="swiper-pagination"></div>
+        <button type="button" 
+            class="autoplay-toggle-btn" 
+            id="toggleAutoplayBtn" 
+            aria-pressed="false">Stop
+        </button>
+    </div>
+
+    <script>
+        var swiper = new Swiper(".mySwiper", {
+            navigation: {
+                nextEl: ".swiper-button-next",
+                prevEl: ".swiper-button-prev",
+            },
+            pagination: {
+                el: ".swiper-pagination",
+                clickable: true,
+            },
+            // 2초마다 자동재생
+            autoplay: {
+                delay: 2000,
+                disableOnInteraction: false,
+            },
+            loop: true, // 반복재생 (마지막 슬라이드 -> 첫 슬라이드로 이동)
+            speed: 1000,
+        });
+
+        var toggleBtn = document.getElementById("toggleAutoplayBtn");
+        var isPlaying = true;
+
+        toggleBtn.addEventListener("click", function () {
+            if (isPlaying) {
+                swiper.autoplay.stop();
+                toggleBtn.textContent = "Start";
+                toggleBtn.setAttribute("aria-pressed", "true");
+                isPlaying = false;
+            } else {
+                swiper.autoplay.start();
+                toggleBtn.textContent = "Stop";
+                toggleBtn.setAttribute("aria-pressed", "false");
+                isPlaying = true;
+            }
+        });
+    </script>
+</body>
+</html>

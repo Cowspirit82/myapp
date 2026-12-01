@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>사진 + 텍스트 연동 슬라이드 배너</title>
+
+    <!-- [외부 라이브러리] Swiper CSS/JS 및 Axios CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper/swiper-bundle.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/swiper/swiper-bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+    <style>
+        /* [CSS - 배너 전체 영역] 텍스트 및 하단 페이지네이션 공간을 확보하기 위해 높이 조정 */
+        .swiper {
+            position: relative;
+            width: 800px;
+            height: 360px;
+            background: #222;
+        }
+
+        /* [CSS - 개별 슬라이드 배치] 이미지 영역과 하단 텍스트 캡션 영역을 세로로 배치 */
+        .swiper-slide {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            box-sizing: border-box;
+            padding-bottom: 42px;
+            /* 페이지네이션 및 제어 버튼 공간 확보 */
+        }
+
+        /* [CSS - 사진 영역] 슬라이드 상단/중앙 영역을 채움 */
+        .swiper-slide img {
+            display: block;
+            width: 100%;
+            height: 280px;
+            object-fit: cover;
+        }
+
+        /* [CSS - 사진별 매칭 텍스트 영역] 이미지 아래, 페이지네이션 위에 표시 */
+        .slide-caption {
+            padding: 14px 10px 16px;
+            color: #fff;
+            font-size: 14px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* [CSS - 페이지네이션 맨 하단 중앙 배치] */
+        .swiper-pagination {
+            position: absolute;
+            /* .swiper(position: relative) 기준 배치 */
+            bottom: 8px;
+            /* 배너 맨 아래에서 띄울 간격 */
+            left: 50%;
+            /* 왼쪽 끝에서 50% 지점으로 이동 */
+            width: auto;
+            /* 전체 너비를 차지하지 않고 점 크기만큼만 폭 지정 */
+        }
+
+        .swiper-pagination-bullet {
+            background: #aaa;
+            opacity: 1;
+        }
+
+        .swiper-pagination-bullet-active {
+            background: #fff;
+        }
+
+        /* [CSS - 자동재생 Start/Stop 버튼] 배너 하단 우측 고정 */
+        #toggleBtn {
+            position: absolute;
+            right: 12px;
+            bottom: 8px;
+            z-index: 10;
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- [HTML - 스와이퍼 컨테이너] -->
+    <div class="swiper mySwiper">
+        <!-- [HTML - 동적 슬라이드 삽입 영역] -->
+        <div class="swiper-wrapper" id="slideList"></div>
+
+        <!-- [HTML - 좌/우 이동 버튼] -->
+        <div class="swiper-button-next"></div>
+        <div class="swiper-button-prev"></div>
+
+        <!-- [HTML - 페이지네이션 영역] 텍스트보다 아래쪽에 위치 -->
+        <div class="swiper-pagination"></div>
+
+        <!-- [HTML - 자동재생 Start/Stop 버튼] -->
+        <button type="button" id="toggleBtn" aria-pressed="false">Stop</button>
+    </div>
+
+    <script>
+        /* [JS - 전역 변수 및 DOM 참조] */
+        const url = "https://jsonplaceholder.typicode.com/photos?_limit=10";
+        const slideList = document.getElementById("slideList");
+        const toggleBtn = document.getElementById("toggleBtn");
+        let swiper;
+        let loadedCount = 0;
+        let isAuto = true;
+
+        /* [JS - 사진 + 매칭 텍스트 슬라이드 HTML 생성 함수] */
+        function createSlideHtml(photo) {
+            return `
+                <div class="swiper-slide">
+                    <img src="${photo.url}" alt="${photo.title}">
+                    <div class="slide-caption">${photo.id}. ${photo.title}</div>
+                </div>
+            `;
+        }
+
+        /* [JS - API 호출 및 슬라이드 초기화/실시간 추가] */
+        function loadSlides() {
+            axios.get(url)
+                .then(function (res) {
+                    const photos = res.data;
+
+                    // [기능 1: 최초 슬라이드 생성 및 Swiper 초기화]
+                    if (!swiper) {
+                        let html = "";
+                        for (let i = 0; i < photos.length; i++) {
+                            html += createSlideHtml(photos[i]);
+                        }
+                        slideList.innerHTML = html;
+                        loadedCount = photos.length;
+
+                        swiper = new Swiper(".mySwiper", {
+                            loop: true,
+                            speed: 1000,
+                            autoplay: {
+                                delay: 2000,
+                                disableOnInteraction: false
+                            },
+                            pagination: {
+                                el: ".swiper-pagination",
+                                clickable: true
+                            },
+                            navigation: {
+                                nextEl: ".swiper-button-next",
+                                prevEl: ".swiper-button-prev"
+                            }
+                        });
+                        return;
+                    }
+
+                    // [기능 2: 새 데이터 추가 시 슬라이드 뒤에 붙이기]
+                    if (photos.length > loadedCount) {
+                        for (let i = loadedCount; i < photos.length; i++) {
+                            swiper.appendSlide(createSlideHtml(photos[i]));
+                        }
+                        loadedCount = photos.length;
+                    }
+                })
+                .catch(function (err) {
+                    // [기능 3: 요청 실패 처리]
+                    console.log("불러오기 실패:", err);
+                });
+        }
+
+        /* [JS - 자동재생 Start/Stop 토글 기능] */
+        toggleBtn.addEventListener("click", function () {
+            if (!swiper) return;
+
+            if (isAuto) {
+                swiper.autoplay.stop();
+                toggleBtn.textContent = "Start";
+                toggleBtn.setAttribute("aria-pressed", "true");
+                isAuto = false;
+            } else {
+                swiper.autoplay.start();
+                toggleBtn.textContent = "Stop";
+                toggleBtn.setAttribute("aria-pressed", "false");
+                isAuto = true;
+            }
+        });
+
+        /* [JS - 초기 실행 및 주기적 새 데이터 확인] */
+        loadSlides();
+        setInterval(loadSlides, 5000);
+    </script>
+</body>
+
+</html>
